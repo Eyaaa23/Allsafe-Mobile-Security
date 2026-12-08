@@ -48,7 +48,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Sensitive data leaked through debug logs"
+                    android:text="Submit input without writing it to logs"
                     android:textColor="@android:color/darker_gray"
                     android:textSize="14sp"
                     android:fontFamily="monospace" />
@@ -87,7 +87,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="LOGCAT INFORMATION DISCLOSURE"
+            android:text="LOCAL INPUT SUBMISSION"
             android:textColor="@color/white"
             android:textSize="24sp"
             android:textStyle="bold"
@@ -125,7 +125,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Welcome!\n\nThis challenge is intended to be solved without decompiling the application. The goal is get the flag from the logs."
+                android:text="Enter a dummy value and select Done. The app clears the field and confirms submission."
                 android:textColor="@color/white"
                 android:textSize="16sp"
                 android:fontFamily="monospace"

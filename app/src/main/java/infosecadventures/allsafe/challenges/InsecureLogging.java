@@ -1,7 +1,7 @@
 package infosecadventures.allsafe.challenges;
 
 import android.os.Bundle;
-import android.util.Log;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,9 +13,8 @@ import androidx.fragment.app.Fragment;
 
 import com.google.android.material.textfield.TextInputEditText;
 
-import java.util.Objects;
-
 import infosecadventures.allsafe.R;
+import infosecadventures.allsafe.utils.SnackUtil;
 
 public class InsecureLogging extends Fragment {
 
@@ -26,8 +25,9 @@ public class InsecureLogging extends Fragment {
         setHasOptionsMenu(true);
         TextInputEditText secret = view.findViewById(R.id.secret);
         secret.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_DONE && !Objects.requireNonNull(secret.getText()).toString().equals("")) {
-                Log.d("ALLSAFE", "User entered secret: " + secret.getText().toString());
+            if (actionId == EditorInfo.IME_ACTION_DONE && !TextUtils.isEmpty(secret.getText())) {
+                secret.setText(null);
+                SnackUtil.INSTANCE.simpleMessage(requireActivity(), getString(R.string.logging_input_submitted));
             }
             return false;
         });
