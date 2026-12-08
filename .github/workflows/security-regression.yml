@@ -89,6 +89,24 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
 
+      - name: Prepare runner storage for the emulator
+        if: steps.after.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          free_bytes() { df -PB1 "$1" | awk 'NR == 2 {print $4}'; }
+          avd_home="$RUNNER_TEMP/allsafe-avd"
+          if [[ -d /mnt ]] && (( $(free_bytes /mnt) > $(free_bytes "$RUNNER_TEMP") )); then
+            avd_home=/mnt/allsafe-avd
+            sudo install -d -m 0700 -o "$(id -un)" "$avd_home"
+          fi
+          mkdir -p "$avd_home"
+          if (( $(free_bytes "$avd_home") < 10 * 1024 ** 3 )); then
+            # The APKs are built. These toolchains are unused by the emulator on this disposable runner.
+            sudo rm -rf -- /usr/local/lib/android/sdk/ndk /usr/share/dotnet /opt/ghc
+          fi
+          df -h "$avd_home" "$ANDROID_HOME" | tee evidence/runner-disk.txt
+          printf 'ANDROID_AVD_HOME=%s\n' "$avd_home" >> "$GITHUB_ENV"
+
       - name: Exercise both APKs on a disposable emulator
         if: steps.after.outputs.enabled == 'true'
         timeout-minutes: 15
@@ -98,10 +116,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          disk-size: 2048M
           emulator-boot-timeout: 240
           disable-animations: true
           disable-spellchecker: true
+          pre-emulator-launch-script: df -h "$ANDROID_AVD_HOME" | tee -a evidence/runner-disk.txt
           script: bash scripts/ci-regression.sh
 
       - name: Upload evidence even when a step fails
