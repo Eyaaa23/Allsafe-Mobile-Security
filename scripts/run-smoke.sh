@@ -96,7 +96,15 @@ if [[ $phase == after ]]; then
     snapshot_preferences user-after-migration.xml
 fi
 
-adb logcat -c
+clear_attempt=1
+until adb logcat -c 2>&1 | tee -a "$evidence/logcat-clear.txt"; do
+    if (( clear_attempt == 5 )); then
+        echo 'Could not clear Logcat before submitting the dummy values.' >&2
+        exit 1
+    fi
+    sleep 2
+    (( clear_attempt += 1 ))
+done
 run_scenario logging
 adb logcat -d -v threadtime > "$evidence/logcat-after-submit.txt"
 log_present=0
