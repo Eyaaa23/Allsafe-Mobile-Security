@@ -47,6 +47,15 @@ jobs:
             'ndk;25.1.8937393' 'cmake;3.22.1' 2>&1 | tee evidence/android-sdk.log
           java -version 2>&1 | tee evidence/java-version.txt
 
+      - name: Create the disposable debug signing key
+        shell: bash
+        run: |
+          keystore="$RUNNER_TEMP/allsafe-debug.jks"
+          keytool -genkeypair -keystore "$keystore" -storetype JKS \
+            -storepass android -keypass android -alias androiddebugkey -keyalg RSA \
+            -keysize 2048 -validity 10000 -dname 'CN=Allsafe CI Debug'
+          printf 'ALLSAFE_DEBUG_KEYSTORE=%s\n' "$keystore" >> "$GITHUB_ENV"
+
       - name: Build the unmodified app first
         shell: bash
         run: |
@@ -56,7 +65,11 @@ jobs:
           (
             cd "$RUNNER_TEMP/allsafe-baseline"
             ./gradlew --version
-            ./gradlew --no-daemon --console=plain --stacktrace :app:assembleDebug
+            ./gradlew --no-daemon --console=plain --stacktrace :app:assembleDebug \
+              "-Pandroid.injected.signing.store.file=$ALLSAFE_DEBUG_KEYSTORE" \
+              -Pandroid.injected.signing.store.password=android \
+              -Pandroid.injected.signing.key.alias=androiddebugkey \
+              -Pandroid.injected.signing.key.password=android
           ) 2>&1 | tee evidence/before/build.log
           cp "$RUNNER_TEMP/allsafe-baseline/app/build/outputs/apk/debug/app-debug.apk" \
             "$RUNNER_TEMP/allsafe-before.apk"
@@ -74,6 +87,10 @@ jobs:
           fi
           git rev-parse HEAD | tee evidence/after/commit.txt
           ./gradlew --no-daemon --console=plain --stacktrace :app:assembleDebug \
+            "-Pandroid.injected.signing.store.file=$ALLSAFE_DEBUG_KEYSTORE" \
+            -Pandroid.injected.signing.store.password=android \
+            -Pandroid.injected.signing.key.alias=androiddebugkey \
+            -Pandroid.injected.signing.key.password=android \
             2>&1 | tee evidence/after/build.log
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/allsafe-after.apk"
           sha256sum "$RUNNER_TEMP/allsafe-after.apk" | cut -d ' ' -f 1 > evidence/after/apk.sha256
