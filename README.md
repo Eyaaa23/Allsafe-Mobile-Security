@@ -42,7 +42,9 @@ The course workflow runs on pushes to `main` and `allsafe-hardening` and support
 
 - French report in [Word](docs/deliverables/Rapport-Allsafe.docx) and [PDF](docs/deliverables/Rapport-Allsafe.pdf).
 - French presentation in [PowerPoint](docs/deliverables/Soutenance-Allsafe.pptx) and [PDF](docs/deliverables/Soutenance-Allsafe.pdf), with speaker notes on all eight slides.
-- [Assignment audit](docs/REQUIREMENTS_AUDIT.md), [proposed team plan](docs/TEAM_PLAN.md), and [personal reflection review](docs/REFLECTIONS_REVIEW.md).
+- [Assignment audit](docs/REQUIREMENTS_AUDIT.md), [final compliance check](docs/COMPLIANCE.md), [proposed team plan](docs/TEAM_PLAN.md), and [personal reflection review](docs/REFLECTIONS_REVIEW.md).
+
+[Download the course ZIP with both tested APKs and the evidence](https://github.com/KHULA-SH/Allsafe-mobile-project/releases/tag/allsafe-course-delivery).
 
 ## Windows quick start
 

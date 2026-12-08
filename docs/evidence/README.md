@@ -14,6 +14,8 @@ The emulator ran Android 14 (API 34), x86_64, with airplane mode on and Wi-Fi an
 
 ## Files and runs
 
+The [course ZIP](https://github.com/KHULA-SH/Allsafe-mobile-project/releases/tag/allsafe-course-delivery) retains the main logs and instrumentation outputs under `docs/evidence/ci-run/` alongside the verified APKs.
+
 - [APK revision and SHA-256 manifest](APK_MANIFEST.tsv) for the exact delivery binaries.
 - [Build logs, Logcat, signing checks, XML snapshots and instrumentation output](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/runs/48175641037/artifacts/16225520787) in the original CI evidence artifact.
 - [Both tested APKs and the run manifest](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/runs/48175641037/artifacts/16224966255) in the CI build artifact.
