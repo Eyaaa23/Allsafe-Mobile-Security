@@ -91,12 +91,15 @@ jobs:
 
       - name: Exercise both APKs on a disposable emulator
         if: steps.after.outputs.enabled == 'true'
+        timeout-minutes: 15
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          disk-size: 2048M
+          emulator-boot-timeout: 240
           disable-animations: true
           disable-spellchecker: true
           script: bash scripts/ci-regression.sh
