@@ -77,7 +77,7 @@
             android:name=".challenges.DataProvider"
             android:authorities="infosecadventures.allsafe.dataprovider"
             android:enabled="true"
-            android:exported="true" />
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
