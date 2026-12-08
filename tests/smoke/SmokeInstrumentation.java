@@ -70,6 +70,9 @@ public final class SmokeInstrumentation extends Instrumentation {
                 case "login":
                     login();
                     break;
+                case "login-bound-arguments":
+                    loginBoundArguments();
+                    break;
                 default:
                     throw new AssertionError("Unknown scenario " + scenario);
             }
@@ -163,14 +166,7 @@ public final class SmokeInstrumentation extends Instrumentation {
         navigate("nav_sql_injection", "login");
 
         // Seed a valid disposable account in the App's existing database.
-        String hash = hash(PASSWORD);
-        try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("allsafe",
-                Context.MODE_PRIVATE, null)) {
-            ContentValues account = new ContentValues();
-            account.put("username", USERNAME);
-            account.put("password", hash);
-            db.insertOrThrow("user", null, account);
-        }
+        String hash = seedAccount(USERNAME);
 
         if (before) {
             String wrong = submitAndReadToast("wrong_dummy_password", false);
@@ -187,6 +183,37 @@ public final class SmokeInstrumentation extends Instrumentation {
             String feedback = expectSnackbar("Login successful.");
             require(!feedback.contains(hash), "Login feedback contained the stored hash");
         }
+    }
+
+    private void loginBoundArguments() throws Exception {
+        require(!before, "Bound-argument checks require the hardened APK");
+        launch();
+        navigate("nav_sql_injection", "login");
+
+        String punctuationUsername = "lab--O'Neil";
+        seedAccount(punctuationUsername);
+        seedAccount(USERNAME);
+
+        fillAndPress(punctuationUsername, "wrong_dummy_password", null, "login");
+        expectSnackbar("Invalid username or password.");
+        dismissSnackbar();
+        fillAndPress(punctuationUsername, PASSWORD, null, "login");
+        expectSnackbar("Login successful.");
+        dismissSnackbar();
+        fillAndPress(USERNAME, PASSWORD, null, "login");
+        expectSnackbar("Login successful.");
+    }
+
+    private String seedAccount(String username) throws Exception {
+        String hash = hash(PASSWORD);
+        try (SQLiteDatabase db = getTargetContext().openOrCreateDatabase("allsafe",
+                Context.MODE_PRIVATE, null)) {
+            ContentValues account = new ContentValues();
+            account.put("username", username);
+            account.put("password", hash);
+            db.insertOrThrow("user", null, account);
+        }
+        return hash;
     }
 
     private String submitAndReadToast(String password, boolean expectToast) throws Exception {

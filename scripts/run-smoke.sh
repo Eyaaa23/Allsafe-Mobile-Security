@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# -ne 4 || ( $1 != before && $1 != after ) ]]; then
-    echo "Usage: $0 <before|after> <app.apk> <evidence-dir> <smoke.apk>" >&2
-    exit 2
-fi
+case "$#:${1:-}" in
+    4:before|5:after) ;;
+    *)
+        echo "Usage: $0 <before|after> <app.apk> <evidence-dir> <smoke.apk> [helper.apk required for after]" >&2
+        exit 2
+        ;;
+esac
 
 phase=$1
 app_apk=$2
 evidence=$3
 smoke_apk=$4
+helper_apk=${5:-}
 package=infosecadventures.allsafe
 instrumentation=edu.sitcn.allsafecheck/infosecadventures.allsafe.ci.SmokeInstrumentation
+helper_instrumentation=edu.sitcn.allsafeprovidercheck/.ProviderAccessInstrumentation
 legacy_username=ci_course_user
 legacy_password=ci_course_password
 log_first=ci_course_log_sample
@@ -39,17 +44,22 @@ adb shell settings get global airplane_mode_on | tee "$evidence/airplane-mode.tx
 adb install -r "$app_apk" | tee "$evidence/app-install.txt"
 adb install -r "$smoke_apk" | tee "$evidence/instrumentation-install.txt"
 
-run_scenario() {
+run_instrumentation() {
     local scenario=$1
     local trace="$evidence/${scenario}-instrumentation.txt"
-    adb shell am force-stop "$package"
-    if adb shell am instrument -w -r -e phase "$phase" -e scenario "$scenario" \
-        "$instrumentation" | tr -d '\r' | tee "$trace" \
+    shift
+    if adb shell am instrument -w -r "$@" | tr -d '\r' | tee "$trace" \
         && grep -Fxq "INSTRUMENTATION_RESULT: result=PASS $scenario" "$trace"; then
         record "$scenario" pass
     else
         record "$scenario" fail
     fi
+}
+
+run_scenario() {
+    local scenario=$1
+    adb shell am force-stop "$package"
+    run_instrumentation "$scenario" -e phase "$phase" -e scenario "$scenario" "$instrumentation"
 }
 
 snapshot_preferences() {
@@ -106,6 +116,14 @@ run_scenario preferences
 snapshot_preferences user-after-form.xml
 run_scenario login
 run_scenario provider
+if [[ $phase == after ]]; then
+    run_scenario login-bound-arguments
+    if adb install -r "$helper_apk" | tee "$evidence/helper-install.txt"; then
+        run_instrumentation provider-cross-uid "$helper_instrumentation"
+    else
+        record provider-cross-uid fail
+    fi
+fi
 
 adb shell input keyevent KEYCODE_HOME
 sleep 1

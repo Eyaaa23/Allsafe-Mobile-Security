@@ -7,10 +7,11 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 python3 scripts/check-login-source.py "$RUNNER_TEMP/allsafe-baseline" . \
     | tee evidence/login-source-check.json
 bash scripts/build-smoke-apk.sh "$RUNNER_TEMP/allsafe-smoke.apk"
+bash scripts/build-smoke-apk.sh "$RUNNER_TEMP/allsafe-helper.apk" provider-access
 
 sdk=${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK path is required}}
 apksigner="$sdk/build-tools/35.0.0/apksigner"
-for phase in before after smoke; do
+for phase in before after smoke helper; do
     "$apksigner" verify --print-certs "$RUNNER_TEMP/allsafe-$phase.apk" \
         > "evidence/$phase-signing.txt"
 done
@@ -22,10 +23,14 @@ for phase in before after; do
         exit 1
     fi
 done
+if grep -Fxq "$smoke_digest" evidence/helper-signing.txt; then
+    echo 'The independent helper must have a different signing certificate.' >&2
+    exit 1
+fi
 
 status=0
-for phase in before after; do
-    bash scripts/run-smoke.sh "$phase" "$RUNNER_TEMP/allsafe-$phase.apk" \
-        "evidence/$phase" "$RUNNER_TEMP/allsafe-smoke.apk" || status=1
-done
+bash scripts/run-smoke.sh before "$RUNNER_TEMP/allsafe-before.apk" \
+    evidence/before "$RUNNER_TEMP/allsafe-smoke.apk" || status=1
+bash scripts/run-smoke.sh after "$RUNNER_TEMP/allsafe-after.apk" \
+    evidence/after "$RUNNER_TEMP/allsafe-smoke.apk" "$RUNNER_TEMP/allsafe-helper.apk" || status=1
 exit "$status"

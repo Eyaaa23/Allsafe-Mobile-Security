@@ -3,6 +3,7 @@ name: Allsafe security regression
 on:
   push:
     branches:
+      - main
       - allsafe-hardening
   workflow_dispatch:
     inputs:
@@ -47,21 +48,30 @@ jobs:
             'ndk;25.1.8937393' 'cmake;3.22.1' 2>&1 | tee evidence/android-sdk.log
           java -version 2>&1 | tee evidence/java-version.txt
 
-      - name: Create the disposable debug signing key
+      - name: Create disposable signing keys for Allsafe and the independent helper
         shell: bash
         run: |
-          keystore="$RUNNER_TEMP/allsafe-debug.jks"
-          keytool -genkeypair -keystore "$keystore" -storetype JKS \
-            -storepass android -keypass android -alias androiddebugkey -keyalg RSA \
-            -keysize 2048 -validity 10000 -dname 'CN=Allsafe CI Debug'
-          printf 'ALLSAFE_DEBUG_KEYSTORE=%s\n' "$keystore" >> "$GITHUB_ENV"
+          make_key() {
+            keytool -genkeypair -keystore "$1" -storetype JKS \
+              -storepass android -keypass android -alias androiddebugkey -keyalg RSA \
+              -keysize 2048 -validity 10000 -dname "$2"
+          }
+          app_key="$RUNNER_TEMP/allsafe-debug.jks"
+          make_key "$app_key" 'CN=Allsafe CI Debug'
+          printf 'ALLSAFE_DEBUG_KEYSTORE=%s\n' "$app_key" >> "$GITHUB_ENV"
+          if [[ "${{ inputs.baseline_only }}" != true ]]; then
+            helper_key="$RUNNER_TEMP/allsafe-provider-helper.jks"
+            make_key "$helper_key" 'CN=Allsafe CI Provider Helper'
+            printf 'ALLSAFE_HELPER_KEYSTORE=%s\n' "$helper_key" >> "$GITHUB_ENV"
+          fi
 
       - name: Build the unmodified app first
         shell: bash
         run: |
           git worktree add --detach "$RUNNER_TEMP/allsafe-baseline" "$BASELINE"
           git -C "$RUNNER_TEMP/allsafe-baseline" diff --exit-code "$BASELINE"
-          git -C "$RUNNER_TEMP/allsafe-baseline" rev-parse HEAD | tee evidence/before/commit.txt
+          baseline_revision=$(git -C "$RUNNER_TEMP/allsafe-baseline" rev-parse HEAD)
+          printf '%s\n' "$baseline_revision" | tee evidence/before/commit.txt
           (
             cd "$RUNNER_TEMP/allsafe-baseline"
             ./gradlew --version
@@ -73,7 +83,11 @@ jobs:
           ) 2>&1 | tee evidence/before/build.log
           cp "$RUNNER_TEMP/allsafe-baseline/app/build/outputs/apk/debug/app-debug.apk" \
             "$RUNNER_TEMP/allsafe-before.apk"
-          sha256sum "$RUNNER_TEMP/allsafe-before.apk" | cut -d ' ' -f 1 > evidence/before/apk.sha256
+          baseline_digest=$(sha256sum "$RUNNER_TEMP/allsafe-before.apk" | cut -d ' ' -f 1)
+          printf '%s\n' "$baseline_digest" > evidence/before/apk.sha256
+          printf 'variant\tfile\trevision\tsha256\n' > "$RUNNER_TEMP/allsafe-apks.tsv"
+          printf 'original\tallsafe-before.apk\t%s\t%s\n' "$baseline_revision" "$baseline_digest" \
+            >> "$RUNNER_TEMP/allsafe-apks.tsv"
 
       - name: Build the hardened app
         id: after
@@ -85,15 +99,21 @@ jobs:
             echo 'enabled=false' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git rev-parse HEAD | tee evidence/after/commit.txt
-          ./gradlew --no-daemon --console=plain --stacktrace :app:assembleDebug \
-            "-Pandroid.injected.signing.store.file=$ALLSAFE_DEBUG_KEYSTORE" \
-            -Pandroid.injected.signing.store.password=android \
-            -Pandroid.injected.signing.key.alias=androiddebugkey \
-            -Pandroid.injected.signing.key.password=android \
-            2>&1 | tee evidence/after/build.log
+          hardened_revision=$(git rev-parse HEAD)
+          printf '%s\n' "$hardened_revision" | tee evidence/after/commit.txt
+          (
+            ./gradlew --version
+            ./gradlew --no-daemon --console=plain --stacktrace :app:assembleDebug \
+              "-Pandroid.injected.signing.store.file=$ALLSAFE_DEBUG_KEYSTORE" \
+              -Pandroid.injected.signing.store.password=android \
+              -Pandroid.injected.signing.key.alias=androiddebugkey \
+              -Pandroid.injected.signing.key.password=android
+          ) 2>&1 | tee evidence/after/build.log
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/allsafe-after.apk"
-          sha256sum "$RUNNER_TEMP/allsafe-after.apk" | cut -d ' ' -f 1 > evidence/after/apk.sha256
+          hardened_digest=$(sha256sum "$RUNNER_TEMP/allsafe-after.apk" | cut -d ' ' -f 1)
+          printf '%s\n' "$hardened_digest" > evidence/after/apk.sha256
+          printf 'hardened\tallsafe-after.apk\t%s\t%s\n' "$hardened_revision" "$hardened_digest" \
+            >> "$RUNNER_TEMP/allsafe-apks.tsv"
           echo 'enabled=true' >> "$GITHUB_OUTPUT"
 
       - name: Enable hardware acceleration for the emulator
@@ -156,3 +176,15 @@ jobs:
           path: evidence/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Upload built APKs and their integrity manifest
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: allsafe-course-apks
+          path: |
+            ${{ runner.temp }}/allsafe-before.apk
+            ${{ runner.temp }}/allsafe-after.apk
+            ${{ runner.temp }}/allsafe-apks.tsv
+          if-no-files-found: warn
+          retention-days: 30

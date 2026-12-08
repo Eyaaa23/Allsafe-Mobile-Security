@@ -1,302 +1,56 @@
-<div align="center">
-  <img src="screenshots/logo.png" alt="Allsafe Logo" width="120"/>
-  
-  # Allsafe - Android
-  
-  **An Intentionally Vulnerable Android Application for Security Education**
-  
-  [![Android CI](https://github.com/t0thkr1s/allsafe/workflows/Android%20CI/badge.svg)](https://github.com/t0thkr1s/allsafe/actions)
-  [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-  [![Platform](https://img.shields.io/badge/Platform-Android-green.svg)](https://www.android.com)
-  [![API](https://img.shields.io/badge/API-23%2B-brightgreen.svg)](https://android-arsenal.com/api?level=23)
-  
-  <p align="center">
-    <a href="#features">Features</a> •
-    <a href="#screenshots">Screenshots</a> •
-    <a href="#installation">Installation</a> •
-    <a href="#challenges">Challenges</a> •
-    <a href="#contributing">Contributing</a> •
-    <a href="#support">Support</a>
-  </p>
-</div>
+# Allsafe mobile hardening
 
----
+[![Allsafe security regression](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/workflows/security-regression.yml/badge.svg?branch=main)](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/workflows/security-regression.yml)
 
-## 📱 About
+A defensive Android mini-project for **Sécurité mobile**, **S5 SITCN**, at **ENSIASD Taroudant**. The project team is **Aya HAMIDI** and **Khaoula SHISSAH**.
 
-**Allsafe** is an intentionally vulnerable Android application designed for security enthusiasts, pentesters, and developers to learn about Android application security. Unlike typical CTF-style apps, Allsafe simulates a real-world application using modern libraries and technologies, providing a practical learning experience for identifying and exploiting Android vulnerabilities.
+Allsafe is an open-source training app from [t0thkr1s/allsafe-android](https://github.com/t0thkr1s/allsafe-android). This project reviews and validates four scoped changes to that app. The starting point is the [pinned upstream revision](https://github.com/t0thkr1s/allsafe-android/commit/c7329155cbbd0a2079a48bbfcaa23a6666899ee9).
 
-### 🎯 Key Features
+## Architecture
 
-- **15+ Security Challenges** covering various vulnerability categories
-- **Modern Tech Stack** using current Android development practices
-- **Frida Challenges** for dynamic instrumentation practice
-- **Real-world Scenarios** that mirror actual application vulnerabilities
-- **Progressive Difficulty** from beginner to advanced levels
-- **Clean UI/UX** with a hacker-themed terminal interface
+The Android app uses a Kotlin activity with a navigation drawer and Java/Kotlin challenge fragments. The reviewed paths use Android's Logcat, private SharedPreferences, a local SQLite login table, and an Android ContentProvider backed by a separate SQLite notes database. The course checks use platform instrumentation and a second APK signed independently to verify the OS permission boundary.
 
-## 📸 Screenshots
+<img src="screenshots/screenshot1.png" alt="Allsafe upstream navigation drawer showing the challenge list" height="300"> <img src="docs/evidence/ci-emulator-api34.png" alt="Android 14 emulator launcher after the hardened checks" height="300">
 
-<div align="center">
-  <img src="screenshots/screenshot1.png" alt="Main Screen" width="250"/>
-  <img src="screenshots/screenshot2.png" alt="Challenge View" width="250"/>
-  <img src="screenshots/screenshot3.png" alt="Deep Link Challenge" width="250"/>
-</div>
+*Left, the Allsafe challenge menu from the pinned upstream source. Right, the launcher after the hardened CI checks.*
 
-## 🚀 Installation
+## Security scope
 
-### Prerequisites
+| Finding and source | OWASP MASVS v2.1.0 control | Fix | Validation |
+| --- | --- | --- | --- |
+| Submitted input exposed in Logcat. `InsecureLogging.java` | [MASVS-STORAGE-2](https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-2/) | Remove the log call, clear the input and show a generic confirmation. | Repeated dummy submissions and Logcat comparison. |
+| Credentials persisted in plaintext. `InsecureSharedPreferences.java` | [MASVS-STORAGE-1](https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/) | Validate in memory and remove only the legacy keys in the `Application` startup path. | Form checks and a signed in-place upgrade with an unrelated preference preserved. |
+| Login concatenated untrusted input and displayed stored hashes. `SQLInjection.kt` | [MASVS-CODE-4](https://mas.owasp.org/MASVS/controls/MASVS-CODE-4/) | Bind both arguments, select a constant and display only the login outcome. | Static comparison and hardened login checks with normal and punctuation-bearing dummy account names. |
+| The notes provider was exported without a permission. `AndroidManifest.xml` | [MASVS-PLATFORM-1](https://mas.owasp.org/MASVS/controls/MASVS-PLATFORM-1/) | Make the provider private to the app. | Static manifest comparison, same-UID CRUD and hardened-only denial from a differently signed helper. |
 
-- Android device or emulator (API 23+)
-- ADB (Android Debug Bridge) installed
-- (Optional) Frida for dynamic analysis challenges
+The [measured CI run](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/runs/48175641037) passed 16 emulator checks, including the 14 existing checks. See the [evidence index](docs/evidence/README.md) for observed results and the [MASVS crosswalk](docs/MASVS.md) for the assignment's V1–V8 terminology.
 
-### Download & Install
+## Repository
 
-#### Option 1: Direct APK Installation
-```bash
-# Download the latest APK from releases
-wget https://github.com/t0thkr1s/allsafe/releases/latest/download/allsafe.apk
+| Location | Contents |
+| --- | --- |
+| `app/` | Allsafe source, layouts, manifest and native build configuration |
+| `tests/` | Platform instrumentation and the separate provider test app |
+| `scripts/` | Build and test orchestration used by CI |
+| `.github/workflows/` | Original Android workflow and the course regression workflow |
+| `docs/` | Assignment audit, evidence, report and presentation |
+| `screenshots/` | Images inherited from upstream |
 
-# Install via ADB
-adb install allsafe.apk
+The course workflow runs on pushes to `main` and `allsafe-hardening` and supports manual dispatch. It builds the pinned original first and publishes the debug APK pair and its revision/SHA-256 manifest as CI artifacts. Download both builds from the same run for an in-place upgrade. [GitHub Actions](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/workflows/security-regression.yml)
+
+## Windows quick start
+
+Use Android Studio or the Android SDK command-line tools with JDK 18, SDK 35, Build Tools 35.0.0, platform-tools, NDK 25.1.8937393 and CMake 3.22.1. The checked-in wrapper uses Gradle 8.11.1 with Android Gradle Plugin 8.9.0. From the repository root in PowerShell, build and install on a fresh, offline Android emulator.
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+adb install app\build\outputs\apk\debug\app-debug.apk
 ```
 
-#### Option 2: Build from Source
-```bash
-# Clone the repository
-git clone https://github.com/t0thkr1s/allsafe.git
-cd allsafe
+## Limitations and educational use
 
-# Build the APK
-./gradlew assembleDebug
+The tests cover local behavior on the Android 14 CI emulator. The punctuation and external-provider checks run only against the hardened APK. The demo login retains its existing MD5 hashes to isolate the SQL and UI fixes. Other intentionally insecure modules remain out of scope, including the remote challenges. Use dummy data on a disposable offline emulator.
 
-# Install the APK
-adb install app/build/outputs/apk/debug/app-debug.apk
-```
+## License and attribution
 
-## 🎮 Challenges
-
-The application contains various security challenges organized by difficulty:
-
-### Challenges
-
-### 1. Insecure Logging
-
-Simple information disclosure vulnerability. Use the `logcat` command-line tool to discover sensitive information.
-
-###### Resources & HackerOne Reports:
-
-- [Logcat Tool](https://developer.android.com/studio/command-line/logcat)
-- [Coinbase OAuth Response Code Leak](https://hackerone.com/reports/5314)
-
-<details>
-<summary>Show me how it's done!</summary>
-<br>
-<code>adb shell 'pidof infosecadventures.allsafe'</code>
-<br><br>
-Take output and substitue for <pid>
-<br><br>
-<code>adb shell 'logcat --pid [PID] | grep secret'</code>
-<br><br>
-</details>
-
----
-
-### 2. Hardcoded Credentials
-
-Some credentials are left in the code. Your task is to reverse engineer the app and find sensitive information.
-
-###### Resources & HackerOne Reports:
-
-- [Zomato Hardcoded Credentials](https://hackerone.com/reports/246995)
-- [8x8 Hardcoded Credentials](https://hackerone.com/reports/412772)
-- [Reverb Hardcoded API Secret](https://hackerone.com/reports/351555)
-
----
-
-### 3. Root Detection
-
-This is purely for Frida practice. Make the code believe that your device is not rooted!
-
-<details>
-<summary>Show me how it's done!</summary>
-<br>
-https://youtu.be/Gg-3Sw79gEI
-<br><br>
-</details>
-
----
-
-### 4. Arbitrary Code Execution
-
-Loading modules securely with third-party apps are not easy. Write a PoC application and exploit the vulnerability!
-
-###### Resources & HackerOne Reports:
-
-- [Arbitrary Code Execution via Third-Party Package Contexts](https://blog.oversecured.com/Android-arbitrary-code-execution-via-third-party-package-contexts/)
-
----
-
-### 5. Secure Flag Bypass
-
-Another Frida-based task. No real vulnerability here, just have fun bypassing the secure flag!
-
-###### Resources & HackerOne Reports:
-
-- [Android FLAG_SECURE Reference](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_SECURE)
-
----
-
-### 6. Certificate Pinning Bypass
-
-Certificate pinning is implemented using the OkHttp library. You have to bypass it in order to view the traffic with Burp Suite.
-
-###### Resources & HackerOne Reports:
-
-- [Certificate and Public Key Pinning](https://owasp.org/www-community/controls/Certificate_and_Public_Key_Pinning)
-- [Coinbase Vulnerabilities](https://hackerone.com/reports/5786)
-
----
-
-### 7. Insecure Broadcast Receiver
-
-There's a vulnerable broadcast recevier in the application. Trigger it with the correct data and you're done!
-
-###### Resources & HackerOne Reports:
-
-- [Android Broadcasts Overview](https://developer.android.com/guide/components/broadcasts)
-- [ok.ru Broadcast Receiver Exploitation](https://hackerone.com/reports/97295)
-- [Bitwarden Vulnerable Broadcast Receiver](https://hackerone.com/reports/289000)
-
----
-
-### 8. Deep Link Exploitation
-
-Similar to the insecure broadcast receiver, you need to provide the right query parameter to complete this task!
-
-###### Resources & HackerOne Reports:
-
-- [Android Deep Linking](https://developer.android.com/training/app-links/deep-linking)
-- [Grab Insecure Deep Link](https://hackerone.com/reports/401793)
-- [Periscope Deep Link CSRF](https://hackerone.com/reports/583987)
-
----
-
-### 9. SQL Injection
-
-Just a regular SQL injection that you'd find in web applications. No need to reverse the code to bypass the login mechanism.
-
-###### Resources & HackerOne Reports:
-
-- [SQL Injection in Content Provider](https://hackerone.com/reports/291764)
-
----
-
-### 10. Vulnerable WebView
-
-You can also complete this task without decompiling the application. Pop an alert dialog and read files!
-
-###### Resources & HackerOne Reports:
-
-- [ownCloud WebView XSS](https://hackerone.com/reports/87835)
-
----
-
-### 11. Smali Patching
-
-In this task, you have to modify the execution flow of the application by editing the Smali code. Finally, rebuild and sign the APK!
-
-###### Resources & HackerOne Reports:
-
-- [Uber APK Signer](https://github.com/patrickfav/uber-apk-signer)
-
----
-
-### 12. Native Library
-
-The application uses a native library that validates the entered password. Reverse engineer the library to find the password then use Frida to hook the native method.
-
-###### Resources & HackerOne Reports:
-
-- [Ghidra](https://github.com/NationalSecurityAgency/ghidra)
-- [Cutter](https://github.com/rizinorg/cutter)
-
-<details>
-<summary>Show me how it's done!</summary>
-<br>
-# TODO
-<br><br>
-</details>
-
-## 🔧 Useful Tools & Resources
-
-### Frida Scripts
-Check out my collection of Frida scripts for Android pentesting:
-[https://github.com/t0thkr1s/frida](https://github.com/t0thkr1s/frida)
-
-### Recommended Tools
-- **Static Analysis:** [JADX](https://github.com/skylot/jadx), [Apktool](https://ibotpeaches.github.io/Apktool/)
-- **Dynamic Analysis:** [Frida](https://frida.re/), [Objection](https://github.com/sensepost/objection)
-- **Network Analysis:** [Burp Suite](https://portswigger.net/burp), [OWASP ZAP](https://www.zaproxy.org/)
-- **Reverse Engineering:** [Ghidra](https://ghidra-sre.org/), [IDA Pro](https://hex-rays.com/ida-pro/)
-
-## 🤝 Contributing
-
-Contributions are welcome! Whether you've found a bug, have a suggestion, or want to add a new challenge:
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 💖 Support
-
-If you found this project helpful or valuable, please consider:
-
-- ⭐ Giving it a star on GitHub
-- 🐛 Reporting bugs or suggesting improvements
-- 💰 Supporting through cryptocurrency donations:
-
-**Bitcoin (BTC)**  
-`bc1qd44kvj6zatjgn27n45uxd3nprzt6rm9x9g2yc8`
-
-**Ethereum (ETH)**  
-`0x1835a58E866a668C48Ee63d32432C7Fe28aF54b4`
-
-## 📚 Learning Resources
-
-- [OWASP Mobile Security Testing Guide](https://owasp.org/www-project-mobile-security-testing-guide/)
-- [Android Security Documentation](https://source.android.com/security)
-- [Frida Documentation](https://frida.re/docs/home/)
-- [HackerOne Android Reports](https://hackerone.com/hacktivity?querystring=android)
-
-## 📝 Writeups
-
-- [Aybora Ünveren](https://ayboraa.github.io/Mobile%20Security/writeups/allsafe/)
-- [Soliman Almansor](https://medium.com/@soliman_almansor/all-safe-challenges-599a09cce447)
-- [Thirukrishnan](https://infosecwriteups.com/allsafe-intentionally-vulnerable-android-application-part-1-5603d75b78c9)
-- [Recep Emir Yardım](https://sahipkirann.github.io/Mobile%20Security/Allsafe%20Android%20App%20Writeup/)
-
-## ⚠️ Disclaimer
-
-This application is designed for **educational purposes only**. It should only be used in controlled environments where you have explicit permission. The developers assume no liability and are not responsible for any misuse or damage caused by this application.
-
-**Do not use this application:**
-- On devices you don't own
-- In production environments
-- For illegal purposes
-- Without proper authorization
-
-## 📄 License
-
-This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
-
----
-
-<div align="center">
-  <sub>Built with ❤️ for the security community</sub>
-  <br>
-  <sub>Happy Hacking! 🚀</sub>
-</div>
+The preserved upstream [LICENSE](LICENSE) contains the Apache License 2.0. The pinned upstream README describes GPLv3, which conflicts with the license file and GitHub's upstream license metadata. This repository retains the original license text and credits the upstream Allsafe project and contributors. [Pinned upstream license](https://github.com/t0thkr1s/allsafe-android/blob/c7329155cbbd0a2079a48bbfcaa23a6666899ee9/LICENSE)

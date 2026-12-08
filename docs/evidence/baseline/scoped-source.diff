@@ -1,0 +1,97 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 19632d2..2388f01 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -80 +80 @@
+-            android:exported="true" />
++            android:exported="false" />
+@@ -93 +93 @@
+-</manifest>
+\ No newline at end of file
++</manifest>
+diff --git a/app/src/main/java/infosecadventures/allsafe/ArbitraryCodeExecution.kt b/app/src/main/java/infosecadventures/allsafe/ArbitraryCodeExecution.kt
+index bcf070d..146b357 100644
+--- a/app/src/main/java/infosecadventures/allsafe/ArbitraryCodeExecution.kt
++++ b/app/src/main/java/infosecadventures/allsafe/ArbitraryCodeExecution.kt
+@@ -15,0 +16,4 @@ class ArbitraryCodeExecution : Application() {
++        val legacyUser = getSharedPreferences("user", MODE_PRIVATE)
++        if (legacyUser.contains("username") || legacyUser.contains("password")) {
++            legacyUser.edit().remove("username").remove("password").apply()
++        }
+@@ -53 +57 @@ class ArbitraryCodeExecution : Application() {
+-}
+\ No newline at end of file
++}
+diff --git a/app/src/main/java/infosecadventures/allsafe/challenges/InsecureLogging.java b/app/src/main/java/infosecadventures/allsafe/challenges/InsecureLogging.java
+index 924d96b..5f590fe 100644
+--- a/app/src/main/java/infosecadventures/allsafe/challenges/InsecureLogging.java
++++ b/app/src/main/java/infosecadventures/allsafe/challenges/InsecureLogging.java
+@@ -4 +4 @@ import android.os.Bundle;
+-import android.util.Log;
++import android.text.TextUtils;
+@@ -16,2 +15,0 @@ import com.google.android.material.textfield.TextInputEditText;
+-import java.util.Objects;
+-
+@@ -18,0 +17 @@ import infosecadventures.allsafe.R;
++import infosecadventures.allsafe.utils.SnackUtil;
+@@ -29,2 +28,3 @@ public class InsecureLogging extends Fragment {
+-            if (actionId == EditorInfo.IME_ACTION_DONE && !Objects.requireNonNull(secret.getText()).toString().equals("")) {
+-                Log.d("ALLSAFE", "User entered secret: " + secret.getText().toString());
++            if (actionId == EditorInfo.IME_ACTION_DONE && !TextUtils.isEmpty(secret.getText())) {
++                secret.setText(null);
++                SnackUtil.INSTANCE.simpleMessage(requireActivity(), getString(R.string.logging_input_submitted));
+@@ -36 +36 @@ public class InsecureLogging extends Fragment {
+-}
+\ No newline at end of file
++}
+diff --git a/app/src/main/java/infosecadventures/allsafe/challenges/InsecureSharedPreferences.java b/app/src/main/java/infosecadventures/allsafe/challenges/InsecureSharedPreferences.java
+index bb7ef6b..3d3a262 100644
+--- a/app/src/main/java/infosecadventures/allsafe/challenges/InsecureSharedPreferences.java
++++ b/app/src/main/java/infosecadventures/allsafe/challenges/InsecureSharedPreferences.java
+@@ -3,2 +2,0 @@ package infosecadventures.allsafe.challenges;
+-import android.content.Context;
+-import android.content.SharedPreferences;
+@@ -36,6 +34,3 @@ public class InsecureSharedPreferences extends Fragment {
+-                SharedPreferences sharedpreferences = requireActivity().getSharedPreferences("user", Context.MODE_PRIVATE);
+-                SharedPreferences.Editor editor = sharedpreferences.edit();
+-                editor.putString("username", username.getText().toString());
+-                editor.putString("password", password.getText().toString());
+-                editor.apply();
+-                SnackUtil.INSTANCE.simpleMessage(requireActivity(), "Successful registration!");
++                password.getText().clear();
++                passwordAgain.getText().clear();
++                SnackUtil.INSTANCE.simpleMessage(requireActivity(), getString(R.string.credentials_form_validated));
+@@ -46 +41 @@ public class InsecureSharedPreferences extends Fragment {
+-}
+\ No newline at end of file
++}
+diff --git a/app/src/main/java/infosecadventures/allsafe/challenges/SQLInjection.kt b/app/src/main/java/infosecadventures/allsafe/challenges/SQLInjection.kt
+index a99d50b..1462fc9 100644
+--- a/app/src/main/java/infosecadventures/allsafe/challenges/SQLInjection.kt
++++ b/app/src/main/java/infosecadventures/allsafe/challenges/SQLInjection.kt
+@@ -3 +2,0 @@ package infosecadventures.allsafe.challenges
+-import android.database.Cursor
+@@ -10 +8,0 @@ import android.widget.Button
+-import android.widget.Toast
+@@ -13,0 +12 @@ import infosecadventures.allsafe.R
++import infosecadventures.allsafe.utils.SnackUtil
+@@ -30,12 +29,7 @@ class SQLInjection : Fragment() {
+-            val cursor: Cursor = db.rawQuery("select * from user where username = '" + username.text.toString() + "' and password = '" + md5(password.text.toString()) + "'", null)
+-            val data = StringBuilder()
+-            if (cursor.count > 0) {
+-                cursor.moveToFirst()
+-                do {
+-                    val user = cursor.getString(1)
+-                    val pass = cursor.getString(2)
+-                    data.append("User: $user \nPass: $pass\n")
+-                } while (cursor.moveToNext())
+-            }
+-            cursor.close()
+-            Toast.makeText(context, data, Toast.LENGTH_LONG).show()
++            val authenticated = db.rawQuery(
++                "SELECT 1 FROM user WHERE username = ? AND password = ? LIMIT 1",
++                arrayOf(username.text.toString(), md5(password.text.toString()))
++            ).use { it.moveToFirst() }
++
++            val message = if (authenticated) R.string.login_successful else R.string.login_invalid_credentials
++            SnackUtil.simpleMessage(requireActivity(), getString(message))
