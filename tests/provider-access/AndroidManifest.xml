@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="edu.sitcn.allsafeprovidercheck">
+    <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="35" />
+    <queries>
+        <package android:name="infosecadventures.allsafe" />
+    </queries>
+    <application android:label="Allsafe provider isolation check" android:hasCode="true" />
+    <instrumentation
+        android:name="edu.sitcn.allsafeprovidercheck.ProviderAccessInstrumentation"
+        android:targetPackage="edu.sitcn.allsafeprovidercheck" />
+</manifest>

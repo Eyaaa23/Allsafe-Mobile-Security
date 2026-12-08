@@ -48,14 +48,22 @@ jobs:
             'ndk;25.1.8937393' 'cmake;3.22.1' 2>&1 | tee evidence/android-sdk.log
           java -version 2>&1 | tee evidence/java-version.txt
 
-      - name: Create the disposable debug signing key
+      - name: Create disposable signing keys for Allsafe and the independent helper
         shell: bash
         run: |
-          keystore="$RUNNER_TEMP/allsafe-debug.jks"
-          keytool -genkeypair -keystore "$keystore" -storetype JKS \
-            -storepass android -keypass android -alias androiddebugkey -keyalg RSA \
-            -keysize 2048 -validity 10000 -dname 'CN=Allsafe CI Debug'
-          printf 'ALLSAFE_DEBUG_KEYSTORE=%s\n' "$keystore" >> "$GITHUB_ENV"
+          make_key() {
+            keytool -genkeypair -keystore "$1" -storetype JKS \
+              -storepass android -keypass android -alias androiddebugkey -keyalg RSA \
+              -keysize 2048 -validity 10000 -dname "$2"
+          }
+          app_key="$RUNNER_TEMP/allsafe-debug.jks"
+          make_key "$app_key" 'CN=Allsafe CI Debug'
+          printf 'ALLSAFE_DEBUG_KEYSTORE=%s\n' "$app_key" >> "$GITHUB_ENV"
+          if [[ "${{ inputs.baseline_only }}" != true ]]; then
+            helper_key="$RUNNER_TEMP/allsafe-provider-helper.jks"
+            make_key "$helper_key" 'CN=Allsafe CI Provider Helper'
+            printf 'ALLSAFE_HELPER_KEYSTORE=%s\n' "$helper_key" >> "$GITHUB_ENV"
+          fi
 
       - name: Build the unmodified app first
         shell: bash
