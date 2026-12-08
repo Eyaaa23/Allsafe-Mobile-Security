@@ -1,0 +1,17 @@
+phase	check	status
+before	logging	pass
+before	logcat-sample	pass
+before	preferences	pass
+before	user-after-form.xml	pass
+before	login	pass
+before	provider	pass
+after	migration	pass
+after	user-after-migration.xml	pass
+after	logging	pass
+after	logcat-sample	pass
+after	preferences	pass
+after	user-after-form.xml	pass
+after	login	pass
+after	provider	pass
+after	login-bound-arguments	pass
+after	provider-cross-uid	pass

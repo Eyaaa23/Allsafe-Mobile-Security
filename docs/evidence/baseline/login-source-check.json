@@ -1,0 +1,17 @@
+{
+  "before": {
+    "source": "app/src/main/java/infosecadventures/allsafe/challenges/SQLInjection.kt",
+    "query_line": 30,
+    "concatenates_username": true,
+    "binds_username_and_password": false,
+    "displays_password_column": true
+  },
+  "after": {
+    "source": "app/src/main/java/infosecadventures/allsafe/challenges/SQLInjection.kt",
+    "query_line": 29,
+    "concatenates_username": false,
+    "binds_username_and_password": true,
+    "displays_password_column": false
+  },
+  "status": "pass"
+}
