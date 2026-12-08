@@ -126,6 +126,13 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
 
+      - name: Install the emulator image before reserving AVD space
+        if: steps.after.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          sdkmanager --install 'emulator' 'system-images;android-34;google_apis;x86_64' \
+            2>&1 | tee evidence/emulator-sdk.log
+
       - name: Prepare runner storage for the emulator
         if: steps.after.outputs.enabled == 'true'
         shell: bash
@@ -150,6 +157,10 @@ jobs:
               app/build app/.cxx
           fi
           df -h "$avd_home" "$ANDROID_HOME" | tee evidence/runner-disk.txt
+          if (( $(free_bytes "$avd_home") < 8 * 1024 ** 3 )); then
+            echo 'Insufficient space for the Android 14 emulator after installing the system image.' >&2
+            exit 1
+          fi
 
       - name: Exercise both APKs on a disposable emulator
         if: steps.after.outputs.enabled == 'true'
