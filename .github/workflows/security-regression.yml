@@ -34,14 +34,16 @@ jobs:
           distribution: temurin
           java-version: '18'
 
+      - name: Put Android command-line tools on PATH
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
+
       - name: Install the Android build toolchain
         shell: bash
         run: |
           mkdir -p evidence/before evidence/after
-          set +o pipefail
-          yes | sdkmanager --licenses > evidence/android-licenses.log 2>&1
-          set -o pipefail
-          sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0' \
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' \
             'ndk;25.1.8937393' 'cmake;3.22.1' 2>&1 | tee evidence/android-sdk.log
           java -version 2>&1 | tee evidence/java-version.txt
 
