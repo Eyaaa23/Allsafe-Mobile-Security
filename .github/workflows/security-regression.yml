@@ -94,18 +94,21 @@ jobs:
         shell: bash
         run: |
           free_bytes() { df -PB1 "$1" | awk 'NR == 2 {print $4}'; }
-          avd_home="$RUNNER_TEMP/allsafe-avd"
-          if [[ -d /mnt ]] && (( $(free_bytes /mnt) > $(free_bytes "$RUNNER_TEMP") )); then
+          default_avd_home="$HOME/.android/avd"
+          avd_home="$default_avd_home"
+          mkdir -p "$default_avd_home"
+          if [[ -d /mnt ]] && (( $(free_bytes /mnt) > $(free_bytes "$default_avd_home") )); then
             avd_home=/mnt/allsafe-avd
             sudo install -d -m 0700 -o "$(id -un)" "$avd_home"
+            # The emulator action sets its AVD home to the Android default path.
+            mv -- "$default_avd_home" "$RUNNER_TEMP/previous-avd-home"
+            ln -s -- "$avd_home" "$default_avd_home"
           fi
-          mkdir -p "$avd_home"
           if (( $(free_bytes "$avd_home") < 10 * 1024 ** 3 )); then
             # The APKs are built. These toolchains are unused by the emulator on this disposable runner.
             sudo rm -rf -- /usr/local/lib/android/sdk/ndk /usr/share/dotnet /opt/ghc
           fi
           df -h "$avd_home" "$ANDROID_HOME" | tee evidence/runner-disk.txt
-          printf 'ANDROID_AVD_HOME=%s\n' "$avd_home" >> "$GITHUB_ENV"
 
       - name: Exercise both APKs on a disposable emulator
         if: steps.after.outputs.enabled == 'true'
