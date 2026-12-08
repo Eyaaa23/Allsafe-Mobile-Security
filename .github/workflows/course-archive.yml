@@ -1,0 +1,101 @@
+name: Allsafe course archive
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  COURSE_TAG: allsafe-course-delivery
+  TEST_RUN: '48175641037'
+  TEST_REVISION: b503402d96809daf87ee395bdd3c93e414b92e11
+
+jobs:
+  archive:
+    name: Assemble and verify the course archive
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: refs/tags/allsafe-course-delivery
+          persist-credentials: false
+
+      - name: Download the artifacts from the verified test run
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run view "$TEST_RUN" --json conclusion,headSha --jq '.conclusion + " " + .headSha')
+          [[ "$run" == "success $TEST_REVISION" ]]
+          gh run download "$TEST_RUN" --name allsafe-course-apks --dir "$RUNNER_TEMP/apk-artifact"
+          gh run download "$TEST_RUN" --name allsafe-security-evidence --dir "$RUNNER_TEMP/test-evidence"
+          cmp docs/evidence/APK_MANIFEST.tsv "$RUNNER_TEMP/apk-artifact/allsafe-apks.tsv"
+
+      - name: Extract the archive and recheck the two APKs
+        shell: bash
+        run: |
+          bundle="$RUNNER_TEMP/bundle"
+          raw="$RUNNER_TEMP/test-evidence"
+          archive="$RUNNER_TEMP/Allsafe-core-delivery.zip"
+          mkdir -p "$bundle/apks" "$bundle/screenshots"
+          cp -a LICENSE README.md docs "$bundle/"
+          cp screenshots/screenshot1.png "$bundle/screenshots/"
+          cp "$RUNNER_TEMP"/apk-artifact/*.apk "$bundle/apks/"
+          mkdir -p "$bundle/docs/evidence/ci-run/"{before,after}
+          for file in android-sdk.log java-version.txt {before,after,smoke,helper}-signing.txt; do
+            cp "$raw/$file" "$bundle/docs/evidence/ci-run/"
+          done
+          for phase in before after; do
+            cp "$raw/$phase/"{build.log,logcat-after-submit.txt,android-api.txt,airplane-mode.txt,app-install.txt} \
+              "$raw/$phase/"*-instrumentation.txt "$raw/$phase/"user-*.xml \
+              "$bundle/docs/evidence/ci-run/$phase/"
+          done
+          (cd "$bundle" && zip -q -r "$archive" LICENSE README.md docs screenshots apks)
+          unzip -tq "$archive"
+          unzip -q "$archive" -d "$RUNNER_TEMP/extracted"
+          cd "$RUNNER_TEMP/extracted"
+          awk -F '\t' 'NR > 1 {print $4 "  apks/" $2}' docs/evidence/APK_MANIFEST.tsv > apk-checksums.txt
+          test "$(wc -l < apk-checksums.txt)" -eq 2
+          sha256sum --check apk-checksums.txt
+          (cd "$RUNNER_TEMP" && sha256sum Allsafe-core-delivery.zip > archive.sha256)
+
+      - name: Preserve the verified archive as a workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: allsafe-course-delivery
+          path: |
+            ${{ runner.temp }}/Allsafe-core-delivery.zip
+            ${{ runner.temp }}/archive.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish the verified archive to the course release
+    runs-on: ubuntu-24.04
+    needs: archive
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: allsafe-course-delivery
+
+      - name: Verify the ZIP digest and publish the release asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum --check archive.sha256
+          cat > "$RUNNER_TEMP/release-notes.md" <<'RELEASE_NOTES'
+          The course ZIP includes the original and hardened Android debug APKs, French report and presentation, assignment audit, and CI evidence.
+
+          The binaries passed 16 emulator checks and a separate static SQL comparison in [the verified CI run](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/runs/48175641037). The included APK manifest records both revisions and SHA-256 digests.
+
+          Use dummy data on an offline disposable emulator. The scope is four local Allsafe findings.
+          RELEASE_NOTES
+          gh release create "$COURSE_TAG" Allsafe-core-delivery.zip --verify-tag --prerelease \
+            --title 'Allsafe mobile hardening course delivery' --notes-file "$RUNNER_TEMP/release-notes.md"
