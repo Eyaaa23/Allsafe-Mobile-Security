@@ -1,16 +1,15 @@
 package infosecadventures.allsafe.challenges
 
-import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import com.google.android.material.textfield.TextInputEditText
 import infosecadventures.allsafe.R
+import infosecadventures.allsafe.utils.SnackUtil
 import java.math.BigInteger
 import java.security.MessageDigest
 
@@ -27,18 +26,13 @@ class SQLInjection : Fragment() {
         val login: Button = view.findViewById(R.id.login)
         login.setOnClickListener {
 
-            val cursor: Cursor = db.rawQuery("select * from user where username = '" + username.text.toString() + "' and password = '" + md5(password.text.toString()) + "'", null)
-            val data = StringBuilder()
-            if (cursor.count > 0) {
-                cursor.moveToFirst()
-                do {
-                    val user = cursor.getString(1)
-                    val pass = cursor.getString(2)
-                    data.append("User: $user \nPass: $pass\n")
-                } while (cursor.moveToNext())
-            }
-            cursor.close()
-            Toast.makeText(context, data, Toast.LENGTH_LONG).show()
+            val authenticated = db.rawQuery(
+                "SELECT 1 FROM user WHERE username = ? AND password = ? LIMIT 1",
+                arrayOf(username.text.toString(), md5(password.text.toString()))
+            ).use { it.moveToFirst() }
+
+            val message = if (authenticated) R.string.login_successful else R.string.login_invalid_credentials
+            SnackUtil.simpleMessage(requireActivity(), getString(message))
         }
         return view
     }

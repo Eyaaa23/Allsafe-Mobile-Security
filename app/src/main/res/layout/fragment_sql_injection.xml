@@ -53,7 +53,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Database query manipulation attack"
+                        android:text="Local demo login with a parameterized query"
                         android:textColor="@android:color/darker_gray"
                         android:textSize="14sp"
                         android:fontFamily="monospace" />
@@ -93,7 +93,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="SQL INJECTION BYPASS"
+            android:text="LOCAL LOGIN VALIDATION"
             android:textColor="@color/white"
             android:textSize="24sp"
             android:textStyle="bold"
@@ -132,7 +132,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="This task can be easily completed without reverse engineering the app. The goal is to bypass the following login page by exploiting a simple SQL injection vulnerability."
+                android:text="Sign in with a demo account. The app reports whether the credentials match."
                 android:textColor="@color/white"
                 android:textSize="16sp"
                 android:fontFamily="monospace"
