@@ -1,7 +1,5 @@
 package infosecadventures.allsafe.challenges;
 
-import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -33,12 +31,9 @@ public class InsecureSharedPreferences extends Fragment {
             } else if (!password.getText().toString().equals(passwordAgain.getText().toString())) {
                 SnackUtil.INSTANCE.simpleMessage(requireActivity(), "Passwords don't match!");
             } else {
-                SharedPreferences sharedpreferences = requireActivity().getSharedPreferences("user", Context.MODE_PRIVATE);
-                SharedPreferences.Editor editor = sharedpreferences.edit();
-                editor.putString("username", username.getText().toString());
-                editor.putString("password", password.getText().toString());
-                editor.apply();
-                SnackUtil.INSTANCE.simpleMessage(requireActivity(), "Successful registration!");
+                password.getText().clear();
+                passwordAgain.getText().clear();
+                SnackUtil.INSTANCE.simpleMessage(requireActivity(), getString(R.string.credentials_form_validated));
             }
         });
         return view;

@@ -13,6 +13,10 @@ class ArbitraryCodeExecution : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        val legacyUser = getSharedPreferences("user", MODE_PRIVATE)
+        if (legacyUser.contains("username") || legacyUser.contains("password")) {
+            legacyUser.edit().remove("username").remove("password").apply()
+        }
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
         invokePlugins()
         invokeUpdate()
