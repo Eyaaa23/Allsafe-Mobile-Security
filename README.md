@@ -38,6 +38,12 @@ The [measured CI run](https://github.com/KHULA-SH/Allsafe-mobile-project/actions
 
 The course workflow runs on pushes to `main` and `allsafe-hardening` and supports manual dispatch. It builds the pinned original first and publishes the debug APK pair and its revision/SHA-256 manifest as CI artifacts. Download both builds from the same run for an in-place upgrade. [GitHub Actions](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/workflows/security-regression.yml)
 
+## Course deliverables
+
+- French report in [Word](docs/deliverables/Rapport-Allsafe.docx) and [PDF](docs/deliverables/Rapport-Allsafe.pdf).
+- French presentation in [PowerPoint](docs/deliverables/Soutenance-Allsafe.pptx) and [PDF](docs/deliverables/Soutenance-Allsafe.pdf), with speaker notes on all eight slides.
+- [Assignment audit](docs/REQUIREMENTS_AUDIT.md), [proposed team plan](docs/TEAM_PLAN.md), and [personal reflection review](docs/REFLECTIONS_REVIEW.md).
+
 ## Windows quick start
 
 Use Android Studio or the Android SDK command-line tools with JDK 18, SDK 35, Build Tools 35.0.0, platform-tools, NDK 25.1.8937393 and CMake 3.22.1. The checked-in wrapper uses Gradle 8.11.1 with Android Gradle Plugin 8.9.0. From the repository root in PowerShell, build and install on a fresh, offline Android emulator.
