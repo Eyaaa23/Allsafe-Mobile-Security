@@ -1,0 +1,109 @@
+name: Allsafe security regression
+
+on:
+  push:
+    branches:
+      - allsafe-hardening
+  workflow_dispatch:
+    inputs:
+      baseline_only:
+        description: Build the pinned upstream revision only
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    name: Build baseline, then verify hardening
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      BASELINE: c7329155cbbd0a2079a48bbfcaa23a6666899ee9
+    steps:
+      - name: Check out the project
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up the Java 18 toolchain
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '18'
+
+      - name: Install the Android build toolchain
+        shell: bash
+        run: |
+          mkdir -p evidence/before evidence/after
+          set +o pipefail
+          yes | sdkmanager --licenses > evidence/android-licenses.log 2>&1
+          set -o pipefail
+          sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0' \
+            'ndk;25.1.8937393' 'cmake;3.22.1' 2>&1 | tee evidence/android-sdk.log
+          java -version 2>&1 | tee evidence/java-version.txt
+
+      - name: Build the unmodified app first
+        shell: bash
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/allsafe-baseline" "$BASELINE"
+          git -C "$RUNNER_TEMP/allsafe-baseline" diff --exit-code "$BASELINE"
+          git -C "$RUNNER_TEMP/allsafe-baseline" rev-parse HEAD | tee evidence/before/commit.txt
+          (
+            cd "$RUNNER_TEMP/allsafe-baseline"
+            ./gradlew --version
+            ./gradlew --no-daemon --console=plain --stacktrace :app:assembleDebug
+          ) 2>&1 | tee evidence/before/build.log
+          cp "$RUNNER_TEMP/allsafe-baseline/app/build/outputs/apk/debug/app-debug.apk" \
+            "$RUNNER_TEMP/allsafe-before.apk"
+          sha256sum "$RUNNER_TEMP/allsafe-before.apk" | cut -d ' ' -f 1 > evidence/before/apk.sha256
+
+      - name: Build the hardened app
+        id: after
+        if: ${{ !inputs.baseline_only }}
+        shell: bash
+        run: |
+          if git diff --quiet "$BASELINE" HEAD -- app; then
+            echo 'The app tree is the pinned baseline. No hardened APK to build.'
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git rev-parse HEAD | tee evidence/after/commit.txt
+          ./gradlew --no-daemon --console=plain --stacktrace :app:assembleDebug \
+            2>&1 | tee evidence/after/build.log
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/allsafe-after.apk"
+          sha256sum "$RUNNER_TEMP/allsafe-after.apk" | cut -d ' ' -f 1 > evidence/after/apk.sha256
+          echo 'enabled=true' >> "$GITHUB_OUTPUT"
+
+      - name: Enable hardware acceleration for the emulator
+        if: steps.after.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Exercise both APKs on a disposable emulator
+        if: steps.after.outputs.enabled == 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          disable-spellchecker: true
+          script: bash scripts/ci-regression.sh
+
+      - name: Upload evidence even when a step fails
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: allsafe-security-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
