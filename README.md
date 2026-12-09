@@ -2,8 +2,6 @@
 
 [![Allsafe security regression](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/workflows/security-regression.yml/badge.svg?branch=main)](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/workflows/security-regression.yml)
 
-A defensive Android mini-project for **Sécurité mobile**, **S5 SITCN**, at **ENSIASD Taroudant**. The project team is **Aya HAMIDI** and **Khaoula SHISSAH**.
-
 Allsafe is an open-source training app from [t0thkr1s/allsafe-android](https://github.com/t0thkr1s/allsafe-android). This project reviews and validates four scoped changes to that app. The starting point is the [pinned upstream revision](https://github.com/t0thkr1s/allsafe-android/commit/c7329155cbbd0a2079a48bbfcaa23a6666899ee9).
 
 ## Architecture
