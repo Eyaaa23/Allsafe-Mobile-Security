@@ -1,8 +1,8 @@
 # Allsafe mobile hardening
 
-[![Allsafe security regression](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/workflows/security-regression.yml/badge.svg?branch=main)](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/workflows/security-regression.yml)
+[![Allsafe security regression](https://github.com/Eyaaa23/Allsafe-Mobile-Security/actions/workflows/security-regression.yml/badge.svg?branch=main)](https://github.com/Eyaaa23/Allsafe-Mobile-Security/actions/workflows/security-regression.yml)
 
-Allsafe is an open-source training app from [t0thkr1s/allsafe-android](https://github.com/t0thkr1s/allsafe-android). This project reviews and validates four scoped changes to that app. The starting point is the [pinned upstream revision](https://github.com/t0thkr1s/allsafe-android/commit/c7329155cbbd0a2079a48bbfcaa23a6666899ee9).
+Allsafe is an open-source training app from [t0thkr1s/allsafe-android](https://github.com/t0thkr1s/allsafe-android). This personal fork preserves four previously validated remediations and adds four more scoped security fixes, for a total of eight. New source checks and hardened-only emulator scenarios help validate the additions. The starting point is the [pinned upstream revision](https://github.com/t0thkr1s/allsafe-android/commit/c7329155cbbd0a2079a48bbfcaa23a6666899ee9).
 
 ## Architecture
 
@@ -20,8 +20,12 @@ The Android app uses a Kotlin activity with a navigation drawer and Java/Kotlin 
 | Credentials persisted in plaintext. `InsecureSharedPreferences.java` | [MASVS-STORAGE-1](https://mas.owasp.org/MASVS/controls/MASVS-STORAGE-1/) | Validate in memory and remove only the legacy keys in the `Application` startup path. | Form checks and a signed in-place upgrade with an unrelated preference preserved. |
 | Login concatenated untrusted input and displayed stored hashes. `SQLInjection.kt` | [MASVS-CODE-4](https://mas.owasp.org/MASVS/controls/MASVS-CODE-4/) | Bind both arguments, select a constant and display only the login outcome. | Static comparison and hardened login checks with normal and punctuation-bearing dummy account names. |
 | The notes provider was exported without a permission. `AndroidManifest.xml` | [MASVS-PLATFORM-1](https://mas.owasp.org/MASVS/controls/MASVS-PLATFORM-1/) | Make the provider private to the app. | Static manifest comparison, same-UID CRUD and hardened-only denial from a differently signed helper. |
+| Untrusted WebView executed user HTML and JavaScript. `VulnerableWebView.java` | [MASVS-PLATFORM-2](https://mas.owasp.org/MASVS/controls/MASVS-PLATFORM-2/) | Disable JavaScript/file/content access, escape raw HTML, restrict HTTPS host. | Source and hardened emulator checks; manual XSS before/after. |
+| Exported note receiver could leak notes via insecure broadcasts and HTTP. `NoteReceiver.java`, `InsecureBroadcastReceiver.java` | [MASVS-PLATFORM-1](https://mas.owasp.org/MASVS/controls/MASVS-PLATFORM-1/) / MASVS-NETWORK-1 | Private explicit in-app broadcast and bounded local note storage; no external HTTP or token. | Manifest/source checks and offline SQLite persistence test. |
+| Recording service exported, audio written to public Downloads. `RecorderService.java` | [MASVS-PLATFORM-1](https://mas.owasp.org/MASVS/controls/MASVS-PLATFORM-1/) / MASVS-STORAGE-1 | Private non-sticky service, microphone permission check, app-private `.m4a` recordings. | Component metadata check and manual recording test. |
+| Weak encryption and random values. `WeakCryptography.java` | [MASVS-CRYPTO-1](https://mas.owasp.org/MASVS/controls/MASVS-CRYPTO-1/) / [MASVS-CRYPTO-2](https://mas.owasp.org/MASVS/controls/MASVS-CRYPTO-2/) | Android Keystore AES-GCM with fresh IV, `SecureRandom`, SHA-256 general-purpose digest. | Ciphertext uniqueness, decryption and tamper-detection emulator checks. |
 
-The [measured CI run](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/runs/48175641037) passed 16 emulator checks, including the 14 existing checks. See the [evidence index](docs/evidence/README.md) for observed results and the [MASVS crosswalk](docs/MASVS.md) for the assignment's V1–V8 terminology.
+The [earlier CI run](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/runs/48175641037) passed 16 emulator checks for the original four fixes. Review the [personal repository's CI](https://github.com/Eyaaa23/Allsafe-Mobile-Security/actions/workflows/security-regression.yml) for the additional hardening results. See the [evidence index](docs/evidence/README.md) for observed results and the [MASVS crosswalk](docs/MASVS.md) for the assignment's V1–V8 terminology.
 
 ## Repository
 
@@ -34,15 +38,15 @@ The [measured CI run](https://github.com/KHULA-SH/Allsafe-mobile-project/actions
 | `docs/` | Assignment audit, evidence, report and presentation |
 | `screenshots/` | Images inherited from upstream |
 
-The course workflow runs on pushes to `main` and `allsafe-hardening` and supports manual dispatch. It builds the pinned original first and publishes the debug APK pair and its revision/SHA-256 manifest as CI artifacts. Download both builds from the same run for an in-place upgrade. [GitHub Actions](https://github.com/KHULA-SH/Allsafe-mobile-project/actions/workflows/security-regression.yml)
+The course workflow runs on pushes to `main` and `allsafe-hardening` and supports manual dispatch. It builds the pinned original first and publishes the debug APK pair and its revision/SHA-256 manifest as CI artifacts. Download both builds from the same run for an in-place upgrade. [GitHub Actions](https://github.com/Eyaaa23/Allsafe-Mobile-Security/actions/workflows/security-regression.yml)
 
 ## Course deliverables
 
-- French report in [Word](docs/deliverables/Rapport-Allsafe.docx) and [PDF](docs/deliverables/Rapport-Allsafe.pdf).
-- French presentation in [PowerPoint](docs/deliverables/Soutenance-Allsafe.pptx) and [PDF](docs/deliverables/Soutenance-Allsafe.pdf), with speaker notes on all eight slides.
+- French report in [Word](docs/deliverables/Rapport-Allsafe.docx) and [PDF](docs/deliverables/Rapport-Allsafe.pdf) (**older four-fix version; must be updated for the expanded submission**).
+- French presentation in [PowerPoint](docs/deliverables/Soutenance-Allsafe.pptx) and [PDF](docs/deliverables/Soutenance-Allsafe.pdf), with speaker notes on all eight slides (**older four-fix version**).
 - [Assignment audit](docs/REQUIREMENTS_AUDIT.md), [final compliance check](docs/COMPLIANCE.md), [proposed team plan](docs/TEAM_PLAN.md), and [personal reflection review](docs/REFLECTIONS_REVIEW.md).
 
-[Download the course ZIP with both tested APKs and the evidence](https://github.com/KHULA-SH/Allsafe-mobile-project/releases/tag/allsafe-course-delivery).
+The [historical four-fix ZIP](https://github.com/KHULA-SH/Allsafe-mobile-project/releases/tag/allsafe-course-delivery) does not contain the new eight-fix APK. Use the artifacts from a successful [personal GitHub Actions run](https://github.com/Eyaaa23/Allsafe-Mobile-Security/actions) instead. See the [new demo guide](docs/security-hardening-5-to-8.md).
 
 ## Windows quick start
 
@@ -55,7 +59,7 @@ adb install app\build\outputs\apk\debug\app-debug.apk
 
 ## Limitations and educational use
 
-The tests cover local behavior on the Android 14 CI emulator. The punctuation and external-provider checks run only against the hardened APK. The demo login retains its existing MD5 hashes to isolate the SQL and UI fixes. Other intentionally insecure modules remain out of scope, including the remote challenges. Use dummy data on a disposable offline emulator.
+The tests cover local behavior on the Android 14 CI emulator. Punctuation, external-provider and additional hardening checks run only against the hardened APK. The demo login retains its existing MD5 hashes to isolate the SQL and UI fixes. Other intentionally insecure modules remain out of scope, including remote challenges. MD5 is still used by the SQL login fixture; SHA-256 on its own is not suitable for passwords. Use dummy data on a disposable offline emulator.
 
 ## License and attribution
 

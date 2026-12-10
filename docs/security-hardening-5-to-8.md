@@ -33,7 +33,7 @@ These changes do **not** claim that every Allsafe challenge is secure.
 1. The teammate demonstrates exploits on the **unmodified original** APK; don't use real credentials or notes.
 2. The hardened developer uses Android Studio + the existing Android 14/API 34 emulator to install the secured APK and demonstrate blocked/changed behavior.
 3. Build from the new branch with `./gradlew :app:assembleDebug` (PowerShell: `.\\gradlew.bat :app:assembleDebug`). Use the existing Java 18 configuration.
-4. Let the GitHub Actions regression workflow verify compilation and the four previously protected scenarios.
+4. Let the GitHub Actions regression workflow verify compilation and the four previously protected scenarios, plus hardened-only WebView, internal note delivery/component metadata, and AES-GCM authentication scenarios.
 5. Test each of the four new screens manually and record source/manifest changes, successful normal operations and denied malicious operations.
 6. The app still includes other intentionally vulnerable challenges. This project establishes these **eight scoped fixes**, not complete app security.
 
