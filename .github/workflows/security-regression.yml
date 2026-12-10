@@ -29,6 +29,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Verify additional Android hardening guardrails
+        shell: bash
+        run: python3 scripts/check-additional-hardening.py
+
       - name: Set up the Java 18 toolchain
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:

@@ -38,7 +38,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Insecure Broadcast Receiver"
+                    android:text="Secured Note Receiver"
                     android:textColor="@color/white"
                     android:textSize="20sp"
                     android:textStyle="bold"
@@ -48,7 +48,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Exploit permission re-delegation"
+                    android:text="Explicit in-app broadcasts and private note storage"
                     android:textColor="@android:color/darker_gray"
                     android:textSize="14sp"
                     android:fontFamily="monospace" />
@@ -86,7 +86,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="PERMISSION DELEGATION ATTACK"
+            android:text="PRIVATE LOCAL NOTE DELIVERY"
             android:textColor="@color/white"
             android:textSize="24sp"
             android:textStyle="bold"
@@ -124,7 +124,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Our intern wrote a simple note-taking feature into the app but the data processing logic seems weird. Gideon got some reports about critical vulnerabilities being exploited... As far as I know, hackers were able to capture the notes and exploit a permission re-delegation vulnerability. Can you check this madness out and maybe write a PoC for demonstration?"
+                android:text="The note is sent only to Allsafe's non-exported receiver and saved through its private ContentProvider. No note data or authentication token is transmitted to a remote server."
                 android:textColor="@color/white"
                 android:textSize="16sp"
                 android:fontFamily="monospace"
