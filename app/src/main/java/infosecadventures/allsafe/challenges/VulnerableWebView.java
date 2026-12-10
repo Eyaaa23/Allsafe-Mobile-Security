@@ -49,7 +49,7 @@ public class VulnerableWebView extends Fragment {
         settings.setDomStorageEnabled(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            webView.setSafeBrowsingEnabled(true);
+            settings.setSafeBrowsingEnabled(true);
         }
         webView.setWebViewClient(new WebViewClient() {
             @Override
