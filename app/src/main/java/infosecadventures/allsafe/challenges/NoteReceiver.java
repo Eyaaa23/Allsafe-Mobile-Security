@@ -1,6 +1,5 @@
 package infosecadventures.allsafe.challenges;
 
-import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
@@ -9,73 +8,69 @@ import android.content.Intent;
 import android.os.Build;
 import android.util.Log;
 
-import androidx.annotation.RequiresApi;
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 
-import org.jetbrains.annotations.NotNull;
-
+import java.io.FileOutputStream;
 import java.io.IOException;
-import java.util.Objects;
+import java.nio.charset.StandardCharsets;
 
 import infosecadventures.allsafe.R;
-import okhttp3.Call;
-import okhttp3.Callback;
-import okhttp3.HttpUrl;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 
+/**
+ * An app-private receiver. Notes are stored locally, never sent over a network
+ * and never written to Logcat or included in the notification.
+ */
 public class NoteReceiver extends BroadcastReceiver {
 
-    @RequiresApi(api = Build.VERSION_CODES.O)
+    public static final String ACTION_PROCESS_NOTE = "infosecadventures.allsafe.action.PROCESS_NOTE";
+    public static final String EXTRA_NOTE = "note";
+    private static final String NOTES_FILE = "allsafe-notes.txt";
+    private static final String CHANNEL_ID = "ALLSAFE_PRIVATE_NOTES";
+
     @Override
     public void onReceive(Context context, Intent intent) {
-        String server = intent.getStringExtra("server");
-        String note = intent.getStringExtra("note");
-        String notification_message = intent.getStringExtra("notification_message");
+        if (intent == null || !ACTION_PROCESS_NOTE.equals(intent.getAction())) {
+            return;
+        }
+        String note = intent.getStringExtra(EXTRA_NOTE);
+        if (note == null || note.trim().isEmpty() || note.length() > 4000) {
+            return;
+        }
 
-        OkHttpClient okHttpClient = new OkHttpClient.Builder().build();
+        // Delimit individual notes without allowing a note to forge more rows.
+        String singleLine = note.replace('\r', ' ').replace('\n', ' ');
+        try (FileOutputStream file = context.openFileOutput(NOTES_FILE, Context.MODE_APPEND)) {
+            file.write((singleLine + "\n").getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            Log.e("ALLSAFE", "Could not save note in private storage.");
+            return;
+        }
 
-        HttpUrl httpUrl = new HttpUrl.Builder()
-                .scheme("http")
-                .host(server)
-                .addPathSegment("api")
-                .addPathSegment("v1")
-                .addPathSegment("note")
-                .addPathSegment("add")
-                .addQueryParameter("auth_token", "YWxsc2FmZV9kZXZfYWRtaW5fdG9rZW4=")
-                .addQueryParameter("note", note)
-                .build();
+        NotificationManager manager =
+                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(new NotificationChannel(
+                    CHANNEL_ID, "Allsafe private notes", NotificationManager.IMPORTANCE_DEFAULT));
+        }
 
-        Log.d("ALLSAFE", httpUrl.toString());
+        NotificationManagerCompat notifications = NotificationManagerCompat.from(context);
+        if (!notifications.areNotificationsEnabled()) {
+            return;
+        }
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher_round)
+                .setContentTitle("Allsafe")
+                .setContentText("Note saved privately.")
+                .setAutoCancel(true);
 
-        Request request = new Request.Builder()
-                .url(httpUrl)
-                .build();
-
-        okHttpClient.newCall(request).enqueue(new Callback() {
-            @Override
-            public void onFailure(@NotNull Call call, @NotNull IOException e) {
-                // initially you'll probably get "Unable to resolve host" error message
-                Log.d("ALLSAFE", e.getMessage());
-            }
-
-            @Override
-            public void onResponse(@NotNull Call call, @NotNull Response response) throws IOException {
-                Log.d("ALLSAFE", Objects.requireNonNull(response.body()).string());
-            }
-        });
-
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, "ALLSAFE");
-        builder.setContentTitle("Notification from Allsafe");
-        builder.setContentText(notification_message);
-        builder.setSmallIcon(R.mipmap.ic_launcher_round);
-        builder.setAutoCancel(true);
-        builder.setChannelId("ALLSAFE");
-        Notification notification = builder.build();
-        NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        NotificationChannel notificationChannel = new NotificationChannel("ALLSAFE", "ALLSAFE_NOTIFICATION", NotificationManager.IMPORTANCE_HIGH);
-        notificationManager.createNotificationChannel(notificationChannel);
-        notificationManager.notify(1, notification);
+        try {
+            notifications.notify(1, builder.build());
+        } catch (SecurityException ignored) {
+            // Android 13+ notification permission may be denied. The note is already saved.
+        }
     }
 }

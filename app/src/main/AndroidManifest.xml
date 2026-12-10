@@ -62,7 +62,7 @@
 
         <receiver
             android:name=".challenges.NoteReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="infosecadventures.allsafe.action.PROCESS_NOTE" />
             </intent-filter>
@@ -71,7 +71,7 @@
         <service
             android:name=".challenges.RecorderService"
             android:enabled="true"
-            android:exported="true" />
+            android:exported="false" />
 
         <provider
             android:name=".challenges.DataProvider"
