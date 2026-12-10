@@ -73,6 +73,17 @@ public final class SmokeInstrumentation extends Instrumentation {
                 case "login-bound-arguments":
                     loginBoundArguments();
                     break;
+                case "webview":
+                    webview();
+                    break;
+                case "additional-components":
+                    require(!before, "Only the hardened app has private components");
+                    AdditionalHardeningChecks.verifyComponentsAndNotes(getTargetContext(), result);
+                    break;
+                case "cryptography":
+                    require(!before, "Only the hardened app has secure cryptography");
+                    AdditionalHardeningChecks.verifyCryptography(getTargetContext(), result);
+                    break;
                 default:
                     throw new AssertionError("Unknown scenario " + scenario);
             }
@@ -103,6 +114,34 @@ public final class SmokeInstrumentation extends Instrumentation {
                 dismissSnackbar();
             }
         }
+    }
+
+    private void webview() throws Exception {
+        require(!before, "Only the hardened app has the safe WebView");
+        launch();
+        navigate("nav_vulnerable_web_view", "execute");
+        onMain(() -> {
+            android.webkit.WebView web = find("webView");
+            android.webkit.WebSettings settings = web.getSettings();
+            require(!settings.getJavaScriptEnabled(), "JavaScript remained enabled");
+            require(!settings.getAllowFileAccess(), "File access remained enabled");
+            require(!settings.getAllowContentAccess(), "Content access remained enabled");
+            require(settings.getMixedContentMode()
+                            == android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW,
+                    "HTTP mixed content was allowed");
+            EditText field = find("payload");
+            field.setText("http://example.com");
+            require(find("execute").performClick(), "WebView input button failed");
+            return null;
+        });
+        expectSnackbar("Blocked: only the approved HTTPS documentation site is allowed.");
+        dismissSnackbar();
+        onMain(() -> {
+            EditText field = find("payload");
+            field.setText("<script>alert('ci')</script>");
+            require(find("execute").performClick(), "Escaped HTML demo failed");
+            return null;
+        });
     }
 
     private void preferences() throws Exception {

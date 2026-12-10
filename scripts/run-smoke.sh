@@ -126,6 +126,9 @@ run_scenario login
 run_scenario provider
 if [[ $phase == after ]]; then
     run_scenario login-bound-arguments
+    run_scenario webview
+    run_scenario additional-components
+    run_scenario cryptography
     if adb install -r "$helper_apk" | tee "$evidence/helper-install.txt"; then
         run_instrumentation provider-cross-uid "$helper_instrumentation"
     else
