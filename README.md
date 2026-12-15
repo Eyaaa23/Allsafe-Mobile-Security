@@ -2,6 +2,8 @@
 
 [![Allsafe security regression](https://github.com/Eyaaa23/Allsafe-Mobile-Security/actions/workflows/security-regression.yml/badge.svg?branch=main)](https://github.com/Eyaaa23/Allsafe-Mobile-Security/actions/workflows/security-regression.yml)
 
+**Mobile security coursework · Mid-November to December 10, 2026**
+
 This two-person course project covers **eight security fixes** in [Allsafe](https://github.com/t0thkr1s/allsafe-android), an Android training app. The goal was to check that each change protects the intended data while preserving the app’s legitimate behavior.
 
 [Successful Android 14 run on main](https://github.com/Eyaaa23/Allsafe-Mobile-Security/actions/runs/48655217475) · [Regression workflow](.github/workflows/security-regression.yml) · [Test code](tests/) · [Build instructions](#windows-quick-start)
@@ -28,6 +30,8 @@ The [CI workflow](.github/workflows/security-regression.yml) builds the [pinned 
 | Weak encryption and random values. `WeakCryptography.java` | [MASVS-CRYPTO-1](https://mas.owasp.org/MASVS/controls/MASVS-CRYPTO-1/) / [MASVS-CRYPTO-2](https://mas.owasp.org/MASVS/controls/MASVS-CRYPTO-2/) | Android Keystore AES-GCM with fresh IV, `SecureRandom`, SHA-256 general-purpose digest. | Ciphertext uniqueness, decryption and tamper-detection emulator checks. |
 
 ## Evidence and project history
+
+We developed the changes locally and committed them in batches from December 8 to 10. Earlier commits belong to the upstream Allsafe project.
 
 The [expanded regression run](https://github.com/Eyaaa23/Allsafe-Mobile-Security/actions/runs/48655217475) passed on commit [46273da](https://github.com/Eyaaa23/Allsafe-Mobile-Security/commit/46273dac7f925f447e7227472877f41b4c58bdd3). See the [additional hardening guide](docs/security-hardening-5-to-8.md) for the second set of changes.
 
